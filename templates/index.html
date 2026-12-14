@@ -15,15 +15,6 @@
     <small>开发者　kumohoshi</small>
   </aside>
   <section>
-  {% if g.user %}
-    <h2>你好，{{ g.user.username }}</h2>
-    <p>我的笔记</p>
-    <div class="empty">这里还没有笔记。</div>
-    <form method="post" action="{{ url_for('logout') }}">
-      <input type="hidden" name="csrf" value="{{ session.csrf }}">
-      <button>退出登录</button>
-    </form>
-  {% else %}
     <h2>{{ '创建账号' if registering else '欢迎回来' }}</h2>
     <p>{{ '注册后就可以登录云笺了。' if registering else '登录你的云笺账号。' }}</p>
     {% if error %}<p role="alert">{{ error }}</p>
@@ -45,7 +36,6 @@
     <p class="switch">{{ '已有账号？' if registering else '第一次来？' }}
       <a href="{{ url_for('auth' if registering else 'register') }}">{{ '返回登录' if registering else '注册账号' }}</a>
     </p>
-  {% endif %}
   </section>
 </main>
 </body>

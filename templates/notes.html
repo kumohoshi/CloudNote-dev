@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的笔记 · 云笺</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='notes.css') }}">
+{% macro token() %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endmacro %}
+{% macro version() %}<input type="hidden" name="revision" value="{{ note.revision }}">{% endmacro %}
+<header><strong>☁　CloudNote · 云笺</strong><span>你好，{{ g.user.username }}</span>
+<form method="post" action="/logout">{{ token() }}<button>退出登录</button></form></header>
+<main>
+<nav>
+<a class="primary" href="/notes?new=1">＋　新建笔记</a>
+{% for key,label in [('all','全部笔记'),('draft','草稿箱'),('trash','回收站')] %}
+<a class="{{ 'active' if mode==key and not cat and not filters.tag }}" href="/notes?view={{ key }}">{{ label }}</a>
+{% endfor %}
+<h3>我的分类</h3>
+{% for f in folders %}
+<a class="{{ 'active' if cat==f.id }}" href="/notes?cat={{ f.id }}">▱　{{ f.name }}</a>
+{% endfor %}
+<details><summary>＋ 管理分类</summary>
+<form action="/categories" method="post">{{ token() }}
+<input name="name" maxlength="24" required placeholder="新分类名称" aria-label="新分类名称"><button>添加分类</button></form>
+{% for f in folders %}
+<form action="/categories" method="post">{{ token() }}
+<input name="name" maxlength="24" required value="{{ f.name }}" aria-label="重命名分类">
+<button name="rename" value="{{ f.id }}">改名</button>
+<button class="danger" name="remove" value="{{ f.id }}" onclick="return confirm('删除此分类？笔记将保留。')">删除</button></form>
+{% endfor %}</details>
+{% if tags %}<h3>标签</h3>{% for t in tags %}
+<a class="tag {{ 'active' if filters.tag==t.name }}" href="{{ url_for('workspace',tag=t.name) }}"># {{ t.name }}</a>
+{% endfor %}{% endif %}
+<footer>开发者 · kumohoshi</footer>
+</nav>
+<section>
+<h2>{{ '回收站' if mode=='trash' else '草稿箱' if mode=='draft' else '我的笔记' }} <small>{{ rows|length }} 篇</small></h2>
+<form class="search">
+{% for key,val in filters.items() if key!='q' and val %}<input type="hidden" name="{{ key }}" value="{{ val }}">{% endfor %}
+<input type="search" name="q" value="{{ filters.q }}" placeholder="标题、正文或标签" maxlength="100" aria-label="搜索笔记"><button>搜索</button></form>
+{% for r in rows %}
+<a class="card {{ 'active' if note and note.id==r.id }}" href="{{ url_for('workspace',id=r.id,**filters) }}">
+<b>{{ r.title }}</b><p>{{ r.body[:60] or '暂无正文' }}</p>
+<small>{{ '草稿 · ' if r.state=='draft' }}{{ r.folder or '未分类' }} · {{ r.updated[:10] }}</small></a>
+{% else %}<p>{{ '没有匹配的笔记' if filters.q else '这里还没有笔记。' }}</p>{% endfor %}
+</section>
+<article>
+{% for msg in get_flashed_messages() %}<p role="status">{{ msg }}</p>{% endfor %}
+{% if note or 'new' in request.args and mode!='trash' %}
+{% if mode=='trash' %}
+<h2>{{ note.title }}</h2><div class="read">{{ note.body }}</div>
+{% else %}
+<form method="post" action="/notes/save" id="editor">{{ token() }}
+{% if note %}{{ version() }}<input type="hidden" name="id" value="{{ note.id }}">{% endif %}
+<input class="title" name="title" aria-label="标题" placeholder="给这篇笔记起个名字" maxlength="100" required pattern=".*\S.*" value="{{ note.title if note else '' }}">
+<div class="line"><select name="category" aria-label="分类"><option value="">未分类</option>
+{% for f in folders %}<option value="{{ f.id }}" {{ 'selected' if (note.category if note else cat)==f.id }}>{{ f.name }}</option>{% endfor %}</select>
+<input name="tags" aria-label="标签" value="{{ (note.labels or '') if note else '' }}" placeholder="标签，用逗号分隔"></div>
+<small>最多 10 个标签，每个 24 字以内 · 保存时自动更新</small>
+<textarea name="body" maxlength="3000" aria-label="正文" placeholder="记下此刻，留给以后的你。">{{ note.body if note else '' }}</textarea>
+<div class="line"><button class="primary" name="state" value="saved">保存笔记</button>
+<button name="state" value="draft">存为草稿</button><small>手动保存 · 3000 字以内</small></div>
+</form>
+{% endif %}
+{% if note %}
+<form class="actions" method="post">{{ token() }}{{ version() }}
+{% if mode=='trash' %}
+<button formaction="/notes/{{ note.id }}/restore">恢复笔记</button>
+<button class="danger" formaction="/notes/{{ note.id }}/purge" onclick="return confirm('彻底删除后无法恢复。确定删除？')">彻底删除</button>
+{% else %}
+<button class="danger" formaction="/notes/{{ note.id }}/trash">移入回收站</button>
+{% endif %}</form>{% endif %}
+{% else %}
+<div class="empty"><div class="sky"></div><h2>{{ '回收站已清空' if mode=='trash' and not filters.q else '记下此刻，留给以后的你。' }}</h2>
+<a class="primary" href="/notes?new=1">写一篇笔记</a></div>
+{% endif %}
+</article>
+</main>
+<script>
+const editor=document.querySelector('#editor')
+if(editor){
+ let dirty=false
+ editor.oninput=()=>dirty=true
+ editor.addEventListener('submit', () => { dirty = false })
+ window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}})
+}
+</script>
+</html>
