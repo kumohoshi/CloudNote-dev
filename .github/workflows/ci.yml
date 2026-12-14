@@ -28,3 +28,18 @@ jobs:
         run: python -m pip check
       - name: Run CloudNote tests
         run: python -m unittest discover -s tests -v
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    concurrency: cloudnote-production
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Deploy and verify CloudNote
+        env:
+          PA_TOKEN: ${{ secrets.PA_TOKEN }}
+        run: python3 deploy.py

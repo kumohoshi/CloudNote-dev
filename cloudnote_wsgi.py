@@ -14,3 +14,10 @@ application.config.update(
     DATABASE=data / "cloudnote.sqlite3",
     SESSION_COOKIE_SECURE=True,
 )
+
+
+@application.get("/version")
+def version():
+    build = Path(__file__).with_name("release.txt")
+    return (build.read_text(encoding="ascii").strip() if build.exists() else "local",
+            200, {"Content-Type": "text/plain", "Cache-Control": "no-store"})
