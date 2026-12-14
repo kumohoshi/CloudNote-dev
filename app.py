@@ -1,4 +1,5 @@
 import os
+import notes
 import secrets
 import sqlite3
 from pathlib import Path
@@ -11,6 +12,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 def get_db():
     if "db" not in g:
         g.db = sqlite3.connect(app.config["DATABASE"], timeout=5)
+        g.db.execute("PRAGMA foreign_keys = ON")
         g.db.row_factory = sqlite3.Row
         g.db.execute("""
             CREATE TABLE IF NOT EXISTS users (
@@ -30,7 +32,7 @@ app.config.update(
     DATABASE=Path(app.instance_path) / "cloudnote.sqlite3",
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    MAX_CONTENT_LENGTH=16384,
+    MAX_CONTENT_LENGTH=65536,
 )
 
 
@@ -65,7 +67,7 @@ def prepare_request():
 def index():
     if not g.user:
         return redirect(url_for("auth"))
-    return render_template("index.html")
+    return redirect(url_for("workspace"))
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -109,6 +111,9 @@ def auth():
 def logout():
     session.clear()
     return redirect(url_for("auth"))
+
+
+notes.install(app, get_db)
 
 
 if __name__ == "__main__":
