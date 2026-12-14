@@ -1,0 +1,32 @@
+* { box-sizing: border-box }
+body { margin:0; display:grid; place-items:center; min-height:100vh; padding:24px;
+  font:15px/1.6 "Microsoft YaHei",sans-serif; color:#193558; background:#edf5ff }
+main { display:grid; grid-template-columns: 45% 55%; width:min(100%,880px);
+  background:white; border-radius:24px; overflow:hidden; box-shadow:0 16px 55px #254c8520 }
+aside { padding:42px; display:flex; flex-direction:column; justify-content:space-between;
+  background: radial-gradient(circle at 80% 36%,#fffce6 0 32px,transparent 33px),
+  radial-gradient(ellipse 92% 42% at 15% 103%,#8db9ed 99%,transparent 100%),
+  radial-gradient(ellipse 83% 36% at 88% 90%,#b3d6ff 99%,transparent 100%),
+  linear-gradient(#c5dfff,#eff9ff) }
+strong { font-size:18px }
+h1 { font-size:clamp(24px,3vw,34px); line-height:1.55; margin:0 }
+section { padding:clamp(28px,5vw,64px); min-width:0; overflow-wrap:anywhere }
+h2 { margin:0; font-size:28px }
+p { color:#536983; margin:6px 0 24px }
+label { display:block; margin:16px 0 }
+input,button { display:block; width:100%; padding:12px 14px; font:inherit; border-radius:10px }
+input { margin-top:6px; border:1px solid #c5d5e7 }
+input:focus { outline:2px solid #5387ef }
+button { background:#245ecb; color:white; border:0; cursor:pointer; margin-top:24px }
+button:hover { background:#154baa }
+a { color:#245ecb }
+.switch { margin:20px 0 0; text-align:center }
+[role=alert] { color:#ae3035 }
+[role=status] { color:#137151 }
+.empty { padding:36px 12px; background:#f1f7fe; border-radius:12px; text-align:center }
+@media(max-width:680px){
+  body { padding:12px }
+  main { grid-template-columns:100% }
+  aside { padding:20px 26px; gap:6px }
+  .intro { display:none }
+}

@@ -1,13 +1,52 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <title>CloudNote - 云笺</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>云笺 · CloudNote</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='cloud.css') }}">
 </head>
 <body>
-    <h1>CloudNote 云笺</h1>
-    <h2>个人笔记管理系统</h2>
-    <p>记录每一个值得珍藏的瞬间。</p>
-    <p>开发者：kumohoshi</p>
+<main>
+  <aside>
+    <strong>☁　CloudNote · 云笺</strong>
+    <div class="intro"><h1>记下此刻，<br>留给以后的你。</h1>
+    <p>个人笔记管理系统</p></div>
+    <small>开发者　kumohoshi</small>
+  </aside>
+  <section>
+  {% if g.user %}
+    <h2>你好，{{ g.user.username }}</h2>
+    <p>我的笔记</p>
+    <div class="empty">这里还没有笔记。</div>
+    <form method="post" action="{{ url_for('logout') }}">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <button>退出登录</button>
+    </form>
+  {% else %}
+    <h2>{{ '创建账号' if registering else '欢迎回来' }}</h2>
+    <p>{{ '注册后就可以登录云笺了。' if registering else '登录你的云笺账号。' }}</p>
+    {% if error %}<p role="alert">{{ error }}</p>
+    {% elif not registering and request.args.get('created') == '1' %}
+    <p role="status">注册成功，请登录。</p>{% endif %}
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <label>用户名
+        <input name="username" autocomplete="username" required minlength="2"
+               maxlength="32" value="{{ name }}" placeholder="2–32 个字符">
+      </label>
+      <label>密码
+        <input name="password" type="password" required minlength="8" maxlength="128"
+               autocomplete="{{ 'new-password' if registering else 'current-password' }}"
+               placeholder="8–128 个字符">
+      </label>
+      <button>{{ '注册' if registering else '登录' }}</button>
+    </form>
+    <p class="switch">{{ '已有账号？' if registering else '第一次来？' }}
+      <a href="{{ url_for('auth' if registering else 'register') }}">{{ '返回登录' if registering else '注册账号' }}</a>
+    </p>
+  {% endif %}
+  </section>
+</main>
 </body>
 </html>
