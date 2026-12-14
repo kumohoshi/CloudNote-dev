@@ -7,6 +7,7 @@
 {% macro token() %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endmacro %}
 {% macro version() %}<input type="hidden" name="revision" value="{{ note.revision }}">{% endmacro %}
 <header><strong>☁　CloudNote · 云笺</strong><span>你好，{{ g.user.username }}</span>
+{% if g.user.role == "admin" %}<a href="/admin">管理中心</a>{% endif %}
 <form method="post" action="/logout">{{ token() }}<button>退出登录</button></form></header>
 <main>
 <nav>

@@ -28,6 +28,9 @@ CREATE TABLE IF NOT EXISTS note_tags(
 """
 
 
+from admin import record
+
+
 def install(app, get_db):
     @app.before_request
     def open_notebook():
@@ -131,6 +134,7 @@ def install(app, get_db):
             else:
                 nid = db.execute("""INSERT INTO notes(title,body,state,category,owner,updated)
                     VALUES(?,?,?,?,?,strftime('%Y-%m-%d %H:%M:%f','now'))""", values).lastrowid
+            record(db, g.owner, "编辑笔记" if form.get("id") else "新建笔记")
             for label in sorted(labels):
                 db.execute("INSERT OR IGNORE INTO tags(owner,name) VALUES(?,?)",
                            (g.owner,label))
@@ -155,6 +159,7 @@ def install(app, get_db):
             else:
                 db.execute("UPDATE notes SET trashed=?, revision=revision+1 WHERE id=? AND owner=?",
                            (action=="trash",nid,g.owner))
+            record(db, g.owner, dict(trash="移入回收站", restore="恢复笔记", purge="彻底删除")[action])
         flash(dict(trash="已移入回收站",restore="笔记已恢复",purge="笔记已彻底删除")[action])
         return home(view="trash" if action=="purge" else "all",
                     id=nid if action=="restore" else None)
@@ -166,9 +171,11 @@ def install(app, get_db):
         name = form.get("name","").strip()
         with db:
             if form.get("remove"):
-                db.execute("DELETE FROM categories WHERE owner=? AND id=?",
+                result = db.execute("DELETE FROM categories WHERE owner=? AND id=?",
                            (g.owner,form["remove"]))
                 flash("已删除分类，原有笔记仍保留")
+                if result.rowcount:
+                    record(db, g.owner, "删除分类")
             elif 1 <= len(name) <= 24:
                 if form.get("rename"):
                     result = db.execute("UPDATE OR IGNORE categories SET name=? WHERE owner=? AND id=?",
@@ -176,6 +183,8 @@ def install(app, get_db):
                 else:
                     result = db.execute("INSERT OR IGNORE INTO categories(owner,name) VALUES(?,?)",
                                         (g.owner,name))
+                if result.rowcount:
+                    record(db, g.owner, "重命名分类" if form.get("rename") else "新建分类")
                 flash("分类已更新" if result.rowcount else "分类重复或不存在")
             else:
                 flash("请填写 1–24 个字符的分类名")

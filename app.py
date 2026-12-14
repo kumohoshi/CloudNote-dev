@@ -1,5 +1,6 @@
 import os
 import notes
+import admin
 import secrets
 import sqlite3
 from pathlib import Path
@@ -23,6 +24,7 @@ def get_db():
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        admin.init_schema(g.db)
     return g.db
 
 
@@ -59,7 +61,7 @@ def prepare_request():
     g.user = None
     if "user_id" in session:
         g.user = get_db().execute(
-            "SELECT id, username FROM users WHERE id = ?", (session["user_id"],)
+            "SELECT id, username, role FROM users WHERE id = ?", (session["user_id"],)
         ).fetchone()
 
 
@@ -86,10 +88,11 @@ def auth():
             db = get_db()
             try:
                 with db:
-                    db.execute(
+                    created = db.execute(
                         "INSERT INTO users (username, password_hash) VALUES (?, ?)",
                         (name, generate_password_hash(password)),
                     )
+                    admin.record(db, created.lastrowid, "注册账号")
             except sqlite3.IntegrityError:
                 error = "用户名已被使用，请换一个试试。"
             else:
@@ -99,6 +102,8 @@ def auth():
                 "SELECT * FROM users WHERE username = ?", (name,)
             ).fetchone()
             if user and check_password_hash(user["password_hash"], password):
+                with get_db() as db:
+                    admin.record(db, user["id"], "登录")
                 session.clear()
                 session["user_id"] = user["id"]
                 return redirect(url_for("index"))
@@ -109,11 +114,15 @@ def auth():
 
 @app.post("/logout")
 def logout():
+    if g.user:
+        with get_db() as db:
+            admin.record(db, g.user["id"], "退出登录")
     session.clear()
     return redirect(url_for("auth"))
 
 
 notes.install(app, get_db)
+admin.install(app, get_db)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>管理中心 · 云笺</title>
+<style>
+body{background:#eef4fc;color:#203555;font:16px/1.6 system-ui;margin:4vw auto;width:min(94%,1150px)}
+header,main{display:flex;gap:22px;align-items:start;flex-wrap:wrap}
+header{align-items:center;justify-content:space-between}
+a{color:#305ac2}h1{font-size:24px}h2{font-size:19px;margin:0 0 16px}
+section{background:white;border-radius:20px;padding:24px;flex:1 1 390px;overflow:auto}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}
+td,th{padding:12px 6px;border-bottom:1px solid #e7edf6;overflow-wrap:anywhere}
+th{background:#eff5ff}td:last-child{white-space:nowrap;color:#516482}
+small{color:#516482;font-weight:400}
+</style>
+<header><h1>CloudNote · 管理中心</h1><a href="/notes">返回我的笔记</a></header>
+<p>管理员 {{ g.user.username }} · 时间均为 UTC</p>
+<main>
+<section><h2>用户列表 <small>共 {{ users|length }} 人</small></h2>
+<table><tr><th>用户名</th><th>角色</th><th>注册时间</th></tr>
+{% for u in users %}
+<tr><td>{{ u.username }}</td><td>{{ '管理员' if u.role=='admin' else '普通用户' }}</td><td>{{ u.created_at }}</td></tr>
+{% endfor %}</table></section>
+<section><h2>操作日志 <small>最近 100 条</small></h2>
+<table><tr><th>相关账号</th><th>操作</th><th>时间</th></tr>
+{% for log in logs %}
+<tr><td>{{ log.username }}</td><td>{{ log.action }}</td><td>{{ log.created_at }}</td></tr>
+{% else %}<tr><td colspan="3">暂无记录</td></tr>{% endfor %}
+</table></section>
+</main>
+</html>
